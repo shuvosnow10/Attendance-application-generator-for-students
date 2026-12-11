@@ -1,11 +1,9 @@
-<div align="center">
+# Attendance Application Generator
 
-<img width="1200" height="475" alt="GHBanner" src="https://github.com/user-attachments/assets/0aa67016-6eaf-458a-adb2-6e31a0763ed6" />
+A responsive university attendance application generator supporting English and Bangla formal letters, built with React, Tailwind CSS, and an optional Gemini wording improvement endpoint.
 
-  <h1>Built with AI Studio</h2>
+## Deployment on Vercel
 
-  <p>The fastest path from prompt to production with Gemini.</p>
-
-  <a href="https://aistudio.google.com/apps">Start building</a>
-
-</div>
+1. Push this repository to GitHub and import it into Vercel.
+2. Set `GEMINI_API_KEY` in Vercel → Settings → Environment Variables.
+3. Deploy — Vite builds the frontend into `dist/` and `/api/gemini` runs as a Vercel Node.js serverless function.

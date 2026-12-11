@@ -1,0 +1,6 @@
+{
+  "name": "Attendance Application Generator",
+  "description": "Generate formal university attendance applications in English or Bangla with liquid glass design and optional Gemini wording polish.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
