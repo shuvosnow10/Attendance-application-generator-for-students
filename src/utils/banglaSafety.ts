@@ -41,9 +41,23 @@ export function toBanglaBatch(rawBatch: string): string {
   );
 }
 
+const COMPETITION_TYPE_BN_MAP: Record<string, string> = {
+  'Programming / Problem Solving Contest': 'প্রোগ্রামিং / প্রবলেম সলভিং কনটেস্ট',
+  'Robotics Competition': 'রোবটিক্স প্রতিযোগিতা',
+  Hackathon: 'হ্যাকাথন',
+  'Project / Poster Competition': 'প্রজেক্ট / পোস্টার প্রতিযোগিতা',
+  'Quiz / Debate / Cultural': 'কুইজ / বিতর্ক / সাংস্কৃতিক প্রতিযোগিতা',
+  Sports: 'ক্রীড়া প্রতিযোগিতা',
+};
+
 export function buildLocalFallbackBanglaFields(
   details: StudentDetails
 ): BanglaConvertedFields {
+  const rawType =
+    details.competitionType === 'Other'
+      ? details.competitionTypeOther.trim()
+      : details.competitionType.trim();
+
   return {
     studentName: details.studentName.trim(),
     studentId: toBanglaDigits(details.studentId.trim()),
@@ -58,6 +72,12 @@ export function buildLocalFallbackBanglaFields(
     sickReason: details.sickReason.trim(),
     courseName: details.courseName.trim(),
     below50Reason: details.below50Reason.trim(),
+    competitionName: toBanglaDigits(details.competitionName.trim()),
+    competitionType: COMPETITION_TYPE_BN_MAP[rawType] ?? toBanglaDigits(rawType),
+    competitionOrganizer: toBanglaDigits(details.competitionOrganizer.trim()),
+    competitionVenue: toBanglaDigits(details.competitionVenue.trim()),
+    competitionTeamName: toBanglaDigits(details.competitionTeamName.trim()),
+    competitionDateDuration: toBanglaDigits(details.competitionDateDuration.trim()),
   };
 }
 
@@ -79,6 +99,7 @@ const WORD_GLOSSARY: Record<string, string> = {
   dhaka: 'ঢাকা',
   rajshahi: 'রাজশাহী',
   chittagong: 'চট্টগ্রাম',
+  buet: 'বুয়েট',
   department: 'বিভাগ',
   dept: 'বিভাগ',
   head: 'প্রধান',
@@ -99,6 +120,27 @@ const WORD_GLOSSARY: Record<string, string> = {
   robotic: 'রোবটিক',
   robotics: 'রোবটিক্স',
   programming: 'প্রোগ্রামিং',
+  problem: 'প্রবলেম',
+  solving: 'সলভিং',
+  hackathon: 'হ্যাকাথন',
+  competition: 'প্রতিযোগিতা',
+  contest: 'কনটেস্ট',
+  project: 'প্রজেক্ট',
+  poster: 'পোস্টার',
+  quiz: 'কুইজ',
+  debate: 'বিতর্ক',
+  cultural: 'সাংস্কৃতিক',
+  sports: 'ক্রীড়া',
+  team: 'দল',
+  online: 'অনলাইন',
+  platform: 'প্ল্যাটফর্ম',
+  venue: 'ভেন্যু',
+  campus: 'ক্যাম্পাস',
+  regional: 'আঞ্চলিক',
+  national: 'জাতীয়',
+  inter: 'আন্তঃ',
+  intra: 'অন্তঃ',
+  icpc: 'আইসিপিসি',
   computer: 'কম্পিউটার',
   science: 'সায়েন্স',
   engineering: 'ইঞ্জিনিয়ারিং',

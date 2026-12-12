@@ -210,6 +210,53 @@ export function ApplicationStep({
       label: 'অনুপস্থিতির কারণ',
       show: category === 'below_50' && Boolean(details.below50Reason.trim() || banglaFields?.below50Reason.trim()),
     },
+    {
+      key: 'competitionName',
+      label: 'প্রতিযোগিতার নাম',
+      show: category === 'competition',
+    },
+    {
+      key: 'competitionType',
+      label: 'প্রতিযোগিতার ধরন',
+      show:
+        category === 'competition' &&
+        Boolean(
+          details.competitionType.trim() ||
+            details.competitionTypeOther.trim() ||
+            banglaFields?.competitionType.trim()
+        ),
+    },
+    {
+      key: 'competitionOrganizer',
+      label: 'আয়োজক',
+      show:
+        category === 'competition' &&
+        Boolean(details.competitionOrganizer.trim() || banglaFields?.competitionOrganizer.trim()),
+    },
+    {
+      key: 'competitionVenue',
+      label: 'ভেন্যু / প্ল্যাটফর্ম',
+      show:
+        category === 'competition' &&
+        Boolean(details.competitionVenue.trim() || banglaFields?.competitionVenue.trim()),
+    },
+    {
+      key: 'competitionTeamName',
+      label: 'দলের নাম',
+      show:
+        category === 'competition' &&
+        Boolean(details.competitionTeamName.trim() || banglaFields?.competitionTeamName.trim()),
+    },
+    {
+      key: 'competitionDateDuration',
+      label: 'তারিখ / সময়কাল',
+      show:
+        category === 'competition' &&
+        Boolean(
+          details.competitionDateDuration.trim() ||
+            banglaFields?.competitionDateDuration.trim()
+        ),
+    },
   ];
 
   return (

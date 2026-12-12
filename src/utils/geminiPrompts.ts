@@ -73,6 +73,11 @@ export function cleanImprovedBody(raw: string): string {
 }
 
 export function buildBanglaConversionRequestPayload(details: StudentDetails) {
+  const effectiveCompetitionType =
+    details.competitionType === 'Other'
+      ? details.competitionTypeOther.trim()
+      : details.competitionType.trim();
+
   const inputPayload = {
     studentName: details.studentName.trim(),
     semester: details.semester.trim(),
@@ -84,6 +89,12 @@ export function buildBanglaConversionRequestPayload(details: StudentDetails) {
     sickReason: details.sickReason.trim(),
     courseName: details.courseName.trim(),
     below50Reason: details.below50Reason.trim(),
+    competitionName: details.competitionName.trim(),
+    competitionType: effectiveCompetitionType,
+    competitionOrganizer: details.competitionOrganizer.trim(),
+    competitionVenue: details.competitionVenue.trim(),
+    competitionTeamName: details.competitionTeamName.trim(),
+    competitionDateDuration: details.competitionDateDuration.trim(),
   };
 
   const prompt = [
@@ -94,8 +105,8 @@ export function buildBanglaConversionRequestPayload(details: StudentDetails) {
     '- department: expand abbreviations and write full formal Bangla department name (e.g. "CSE" -> "কম্পিউটার সায়েন্স অ্যান্ড ইঞ্জিনিয়ারিং", "EEE" -> "ইলেকট্রিক্যাল অ্যান্ড ইলেকট্রনিক ইঞ্জিনিয়ারিং", "BBA" -> "ব্যবসায় প্রশাসন").',
     '- universityName: translate/transliterate to formal Bangla (e.g. "Varendra University" -> "বরেন্দ্র বিশ্ববিদ্যালয়").',
     '- recipientTo: translate/transliterate to formal Bangla title (e.g. "Batch Coordinator" -> "ব্যাচ কোঅর্ডিনেটর", "Head of Department" -> "বিভাগীয় প্রধান").',
-    '- clubName, eventName, courseName, sickReason, below50Reason: translate or transliterate naturally into Bangla.',
-    '- Convert any digits to Bangla digits (০-৯).',
+    '- clubName, eventName, courseName, sickReason, below50Reason, competitionName, competitionType, competitionOrganizer, competitionVenue, competitionTeamName, competitionDateDuration: translate or transliterate naturally into Bangla.',
+    '- Convert any digits to Bangla digits (০-৯) and any month names to Bangla.',
     '- Return empty string "" for any input field that is empty.',
     '- Do NOT leave any English/Latin letters [A-Za-z] or English digits [0-9] in any value.',
     '',
@@ -122,6 +133,12 @@ export function buildBanglaConversionRequestPayload(details: StudentDetails) {
           sickReason: { type: 'STRING' },
           courseName: { type: 'STRING' },
           below50Reason: { type: 'STRING' },
+          competitionName: { type: 'STRING' },
+          competitionType: { type: 'STRING' },
+          competitionOrganizer: { type: 'STRING' },
+          competitionVenue: { type: 'STRING' },
+          competitionTeamName: { type: 'STRING' },
+          competitionDateDuration: { type: 'STRING' },
         },
       },
     },

@@ -1,4 +1,4 @@
-import { ArrowLeft, HeartPulse, Percent, Users } from 'lucide-react';
+import { ArrowLeft, HeartPulse, Percent, Trophy, Users } from 'lucide-react';
 import { CategoryId } from '../types';
 
 interface CategoryStepProps {
@@ -31,6 +31,12 @@ const CATEGORIES: Array<{
     description: 'For requesting consideration when overall course attendance drops below 50%.',
     icon: Percent,
   },
+  {
+    id: 'competition',
+    title: 'Competition / Contest Participation',
+    description: 'For requesting participation permission or attendance recovery for contests and competitions.',
+    icon: Trophy,
+  },
 ];
 
 export function CategoryStep({
@@ -49,7 +55,7 @@ export function CategoryStep({
         </p>
       </div>
 
-      <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
         {CATEGORIES.map((item) => {
           const Icon = item.icon;
           const isSelected = selectedCategory === item.id;

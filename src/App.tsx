@@ -58,6 +58,15 @@ const EMPTY_DETAILS: StudentDetails = {
   sickReason: '',
   courseName: '',
   below50Reason: '',
+  competitionPurpose: '',
+  competitionName: '',
+  competitionType: 'Programming / Problem Solving Contest',
+  competitionTypeOther: '',
+  competitionOrganizer: '',
+  competitionMode: '',
+  competitionVenue: '',
+  competitionTeamName: '',
+  competitionDateDuration: '',
 };
 
 function loadSavedDates(): string[] {
@@ -116,6 +125,13 @@ function getBanglaInputSignature(details: StudentDetails): string {
     sickReason: details.sickReason.trim(),
     courseName: details.courseName.trim(),
     below50Reason: details.below50Reason.trim(),
+    competitionName: details.competitionName.trim(),
+    competitionType: details.competitionType.trim(),
+    competitionTypeOther: details.competitionTypeOther.trim(),
+    competitionOrganizer: details.competitionOrganizer.trim(),
+    competitionVenue: details.competitionVenue.trim(),
+    competitionTeamName: details.competitionTeamName.trim(),
+    competitionDateDuration: details.competitionDateDuration.trim(),
   });
 }
 
@@ -263,6 +279,12 @@ export default function App() {
           sickReason: typeof parsed.sickReason === 'string' ? parsed.sickReason.trim() : inputPayload.sickReason,
           courseName: typeof parsed.courseName === 'string' ? parsed.courseName.trim() : inputPayload.courseName,
           below50Reason: typeof parsed.below50Reason === 'string' ? parsed.below50Reason.trim() : inputPayload.below50Reason,
+          competitionName: typeof parsed.competitionName === 'string' ? parsed.competitionName.trim() : inputPayload.competitionName,
+          competitionType: typeof parsed.competitionType === 'string' ? parsed.competitionType.trim() : inputPayload.competitionType,
+          competitionOrganizer: typeof parsed.competitionOrganizer === 'string' ? parsed.competitionOrganizer.trim() : inputPayload.competitionOrganizer,
+          competitionVenue: typeof parsed.competitionVenue === 'string' ? parsed.competitionVenue.trim() : inputPayload.competitionVenue,
+          competitionTeamName: typeof parsed.competitionTeamName === 'string' ? parsed.competitionTeamName.trim() : inputPayload.competitionTeamName,
+          competitionDateDuration: typeof parsed.competitionDateDuration === 'string' ? parsed.competitionDateDuration.trim() : inputPayload.competitionDateDuration,
         };
         const merged: BanglaConvertedFields = {
           studentName: c.studentName || localFallback.studentName,
@@ -278,6 +300,14 @@ export default function App() {
           sickReason: c.sickReason || localFallback.sickReason,
           courseName: c.courseName || localFallback.courseName,
           below50Reason: c.below50Reason || localFallback.below50Reason,
+          competitionName: c.competitionName || localFallback.competitionName,
+          competitionType: c.competitionType || localFallback.competitionType,
+          competitionOrganizer: c.competitionOrganizer || localFallback.competitionOrganizer,
+          competitionVenue: c.competitionVenue || localFallback.competitionVenue,
+          competitionTeamName: c.competitionTeamName || localFallback.competitionTeamName,
+          competitionDateDuration: toBanglaDigits(
+            c.competitionDateDuration || localFallback.competitionDateDuration
+          ),
         };
 
         banglaCacheRef.current = {
@@ -602,6 +632,7 @@ export default function App() {
                 {currentStep === 'details' && (
                   <DetailsStep
                     category={activeCategory}
+                    hasSelectedDates={useDates && selectedDates.length > 0}
                     details={details}
                     onChangeDetails={setDetails}
                     onBack={() => setCurrentStep('language')}

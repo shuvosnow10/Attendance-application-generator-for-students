@@ -87,6 +87,8 @@ export function getCategoryLabel(category: CategoryId, language: Language): stri
         return 'অসুস্থতাজনিত অনুপস্থিতি পুনরুদ্ধার';
       case 'below_50':
         return '৫০% এর কম উপস্থিতি';
+      case 'competition':
+        return 'প্রতিযোগিতা / কনটেস্টে অংশগ্রহণ';
     }
   }
   switch (category) {
@@ -96,6 +98,8 @@ export function getCategoryLabel(category: CategoryId, language: Language): stri
       return 'Sick Absent Recovery';
     case 'below_50':
       return 'Attendance Below 50%';
+    case 'competition':
+      return 'Competition / Contest Participation';
   }
 }
 
@@ -107,6 +111,8 @@ export function getCategoryFilenameSlug(category: CategoryId): string {
       return 'Sick_Absent';
     case 'below_50':
       return 'Below_50_Percent';
+    case 'competition':
+      return 'Competition_Participation';
   }
 }
 
@@ -127,6 +133,13 @@ export function getSubjectLine(
         return details.courseName.trim()
           ? `বিষয়: ${details.courseName.trim()} কোর্সে ৫০%-এর কম উপস্থিতির বিষয়ে সদয় বিবেচনার জন্য আবেদন।`
           : 'বিষয়: ৫০%-এর কম উপস্থিতির বিষয়ে সদয় বিবেচনার জন্য আবেদন।';
+      case 'competition': {
+        const compName = details.competitionName.trim() || 'প্রতিযোগিতা';
+        if (details.competitionPurpose === 'recovery') {
+          return `বিষয়: ${compName}-এ অংশগ্রহণের কারণে উপস্থিতি পুনরুদ্ধারের জন্য আবেদন।`;
+        }
+        return `বিষয়: ${compName}-এ অংশগ্রহণের অনুমতির জন্য আবেদন।`;
+      }
     }
   }
 
@@ -141,6 +154,13 @@ export function getSubjectLine(
       return details.courseName.trim()
         ? `Subject: Application for Consideration of Attendance Below 50% in ${details.courseName.trim()}.`
         : 'Subject: Application for Consideration of Attendance Below 50%.';
+    case 'competition': {
+      const compName = details.competitionName.trim() || 'Competition';
+      if (details.competitionPurpose === 'recovery') {
+        return `Subject: Application for Attendance Recovery for Participation in ${compName}.`;
+      }
+      return `Subject: Application for Permission to Participate in ${compName}.`;
+    }
   }
 }
 
@@ -283,6 +303,142 @@ const ENGLISH_TEMPLATES: Record<CategoryId, BodyBuilder[]> = {
         `Respectfully, I would like to submit that I am ${details.studentName.trim()}, Student ID ${details.studentId.trim()}, currently pursuing ${details.semester.trim()} semester in Batch ${details.batch.trim()}, Section ${details.section.trim()}, Department of ${details.department.trim()}.`,
         `My attendance record${courseRef} currently stands below 50%${reasonPart}${datePart}. Please note that my absences were not out of negligence, and I am actively making up for all missed topics.`,
         `I sincerely apologize for the shortfall and kindly beseech you, ${addressTerm}, to show leniency and consider my attendance so I may complete the semester smoothly.`,
+      ].join('\n\n');
+    },
+  ],
+
+  competition: [
+    ({ details, formattedDates, hasDates, dateCount, addressTerm }) => {
+      const compName = details.competitionName.trim() || 'the competition';
+      const compType =
+        details.competitionType === 'Other'
+          ? details.competitionTypeOther.trim()
+          : details.competitionType.trim();
+      const organizer = details.competitionOrganizer.trim();
+      const venue = details.competitionVenue.trim();
+      const modeText =
+        details.competitionMode === 'in_person'
+          ? 'in-person'
+          : details.competitionMode === 'online'
+            ? 'online'
+            : '';
+      const team = details.competitionTeamName.trim();
+      const dateOrDuration = hasDates
+        ? formattedDates
+        : details.competitionDateDuration.trim();
+
+      const detailParts: string[] = [];
+      if (compType) detailParts.push(`a ${compType}`);
+      if (organizer) detailParts.push(`organized by ${organizer}`);
+      const detailClause = detailParts.length > 0 ? ` (${detailParts.join(', ')})` : '';
+
+      const venueModeParts: string[] = [];
+      if (modeText) venueModeParts.push(`in ${modeText} mode`);
+      if (venue) venueModeParts.push(`at ${venue}`);
+      const venueModeClause = venueModeParts.length > 0 ? ` ${venueModeParts.join(' ')}` : '';
+      const teamSentence = team ? ` I will be representing our university with team "${team}".` : '';
+      const teamPastSentence = team ? ` I represented our university as part of team "${team}".` : '';
+      const datePhrase = dateOrDuration ? ` on ${dateOrDuration}` : '';
+
+      if (details.competitionPurpose === 'recovery') {
+        const classWord = dateCount === 1 ? 'class' : 'classes';
+        return [
+          `With due respect, I would like to state that I am ${details.studentName.trim()}, a regular student of ${details.semester.trim()} semester (Batch ${details.batch.trim()}, Section ${details.section.trim()}), Department of ${details.department.trim()}, bearing Student ID ${details.studentId.trim()}.`,
+          `I am writing to inform you that I participated in "${compName}"${detailClause}${venueModeClause}${datePhrase}.${teamPastSentence} Due to my active participation in this competition, I could not attend my scheduled ${classWord}${dateOrDuration ? ` during the event` : ''}.`,
+          `Therefore, I kindly request you, ${addressTerm}, to grant my attendance recovery for the missed ${classWord}. I have already collected the lecture notes and completed the missed coursework.`,
+        ].join('\n\n');
+      }
+
+      return [
+        `With due respect, I would like to state that I am ${details.studentName.trim()}, a regular student of ${details.semester.trim()} semester (Batch ${details.batch.trim()}, Section ${details.section.trim()}), Department of ${details.department.trim()}, bearing Student ID ${details.studentId.trim()}.`,
+        `I wish to seek your kind permission to participate in "${compName}"${detailClause}${venueModeClause}${datePhrase}.${teamSentence} Taking part in this competition is a valuable opportunity for practical learning, teamwork, and skill development while representing our department.`,
+        dateOrDuration
+          ? `I kindly request you, ${addressTerm}, to grant me permission to participate and cooperate regarding my absence from classes on ${dateOrDuration}. I assure you that I will make up for any missed lectures promptly.`
+          : `I kindly request you, ${addressTerm}, to grant me permission to participate and extend your kind cooperation for any scheduled classes I may miss during the event. I assure you that I will cover all missed coursework promptly.`,
+      ].join('\n\n');
+    },
+    ({ details, formattedDates, hasDates, addressTerm }) => {
+      const compName = details.competitionName.trim() || 'the contest';
+      const compType =
+        details.competitionType === 'Other'
+          ? details.competitionTypeOther.trim()
+          : details.competitionType.trim();
+      const organizer = details.competitionOrganizer.trim();
+      const venue = details.competitionVenue.trim();
+      const modeText =
+        details.competitionMode === 'in_person'
+          ? 'in-person'
+          : details.competitionMode === 'online'
+            ? 'online'
+            : '';
+      const team = details.competitionTeamName.trim();
+      const dateOrDuration = hasDates
+        ? formattedDates
+        : details.competitionDateDuration.trim();
+
+      const metaBits: string[] = [];
+      if (compType) metaBits.push(`Type: ${compType}`);
+      if (organizer) metaBits.push(`Host: ${organizer}`);
+      if (modeText || venue) {
+        metaBits.push(
+          [modeText ? `Mode: ${modeText}` : '', venue ? `Venue/Platform: ${venue}` : '']
+            .filter(Boolean)
+            .join(', ')
+        );
+      }
+      if (team) metaBits.push(`Team: ${team}`);
+      const metaSentence = metaBits.length > 0 ? ` (${metaBits.join('; ')})` : '';
+      const dateSentence = dateOrDuration
+        ? ` The competition schedule falls on ${dateOrDuration}.`
+        : '';
+
+      if (details.competitionPurpose === 'recovery') {
+        const missedClause = dateOrDuration
+          ? `Specifically, I had to miss classes on ${dateOrDuration} while competing.`
+          : 'As a result, I was unable to attend scheduled classes during the competition.';
+        return [
+          `I am ${details.studentName.trim()} (ID: ${details.studentId.trim()}), currently enrolled in ${details.semester.trim()} semester, Batch ${details.batch.trim()}, Section ${details.section.trim()} in the Department of ${details.department.trim()}.`,
+          `I recently participated in "${compName}"${metaSentence}. ${missedClause} Representing our university at this academic forum was a rewarding experience.`,
+          `I humbly request your kind consideration, ${addressTerm}, to approve attendance recovery for those sessions. Participation proof can be submitted upon request.`,
+        ].join('\n\n');
+      }
+
+      return [
+        `I am ${details.studentName.trim()} (ID: ${details.studentId.trim()}), currently enrolled in ${details.semester.trim()} semester, Batch ${details.batch.trim()}, Section ${details.section.trim()} in the Department of ${details.department.trim()}.`,
+        `I am eager to represent our department in "${compName}"${metaSentence}.${dateSentence} Participating in this event will significantly strengthen my technical and problem-solving skills.`,
+        dateOrDuration
+          ? `Therefore, I humbly request you, ${addressTerm}, to grant me permission to attend the event and excuse my class absence on ${dateOrDuration}.`
+          : `Therefore, I humbly request you, ${addressTerm}, to grant me permission to participate and kindly excuse my absence from any overlapping classes.`,
+      ].join('\n\n');
+    },
+    ({ details, formattedDates, hasDates, addressTerm }) => {
+      const compName = details.competitionName.trim() || 'the competition';
+      const organizer = details.competitionOrganizer.trim();
+      const venue = details.competitionVenue.trim();
+      const team = details.competitionTeamName.trim();
+      const dateOrDuration = hasDates
+        ? formattedDates
+        : details.competitionDateDuration.trim();
+
+      const orgPart = organizer ? ` hosted by ${organizer}` : '';
+      const venuePart = venue ? ` at ${venue}` : '';
+      const teamPart = team ? ` with my team "${team}"` : '';
+      const datePart = dateOrDuration ? ` on ${dateOrDuration}` : '';
+
+      if (details.competitionPurpose === 'recovery') {
+        return [
+          `Most respectfully, I beg to state that I am ${details.studentName.trim()}, Student ID ${details.studentId.trim()}, studying in ${details.semester.trim()} semester (Batch ${details.batch.trim()}, Section ${details.section.trim()}) in the Department of ${details.department.trim()}.`,
+          `While competing in "${compName}"${orgPart}${venuePart}${teamPart}${datePart}, my competition schedule overlapped with regular university lectures, leaving me unable to attend class.`,
+          `In view of the above, I earnestly appeal to you, ${addressTerm}, to kindly consider my participation and restore my attendance for the missed classes.`,
+        ].join('\n\n');
+      }
+
+      return [
+        `Most respectfully, I beg to state that I am ${details.studentName.trim()}, Student ID ${details.studentId.trim()}, studying in ${details.semester.trim()} semester (Batch ${details.batch.trim()}, Section ${details.section.trim()}) in the Department of ${details.department.trim()}.`,
+        `I would like to participate in "${compName}"${orgPart}${venuePart}${teamPart}${datePart}. This event offers strong exposure to competitive excellence and hands-on learning alongside peers from other institutions.`,
+        dateOrDuration
+          ? `I earnestly request you, ${addressTerm}, to grant me official permission and cooperate regarding my absence from classes on ${dateOrDuration}.`
+          : `I earnestly request you, ${addressTerm}, to grant me official permission to participate and cooperate regarding any classes missed during the competition.`,
       ].join('\n\n');
     },
   ],
@@ -431,6 +587,138 @@ const BANGLA_TEMPLATES: Record<CategoryId, BodyBuilder[]> = {
       ].join('\n\n');
     },
   ],
+
+  competition: [
+    ({ details, formattedDates, hasDates, addressTerm }) => {
+      const compName = details.competitionName.trim() || 'প্রতিযোগিতা';
+      const compType =
+        details.competitionType === 'Other'
+          ? details.competitionTypeOther.trim()
+          : details.competitionType.trim();
+      const organizer = details.competitionOrganizer.trim();
+      const venue = details.competitionVenue.trim();
+      const modeText =
+        details.competitionMode === 'in_person'
+          ? 'সশরীরে'
+          : details.competitionMode === 'online'
+            ? 'অনলাইনে'
+            : '';
+      const team = details.competitionTeamName.trim();
+      const dept = formatBanglaDeptLabel(details.department);
+      const dateOrDuration = hasDates
+        ? formattedDates
+        : details.competitionDateDuration.trim();
+
+      const contextParts: string[] = [];
+      if (compType) contextParts.push(compType);
+      if (organizer) contextParts.push(`${organizer}-এর আয়োজনে`);
+      const contextPhrase = contextParts.length > 0 ? ` (${contextParts.join(', ')})` : '';
+      const modeVenueParts: string[] = [];
+      if (modeText) modeVenueParts.push(modeText);
+      if (venue) modeVenueParts.push(`${venue}-এ`);
+      const modeVenuePhrase = modeVenueParts.length > 0 ? ` ${modeVenueParts.join(' ')}` : '';
+      const teamSentence = team ? ` এই প্রতিযোগিতায় "${team}" দলের সদস্য হিসেবে আমি অংশ নিচ্ছি।` : '';
+      const teamPastSentence = team ? ` উক্ত প্রতিযোগিতায় "${team}" দলের সদস্য হিসেবে আমি বিশ্ববিদ্যালয়ের প্রতিনিধিত্ব করেছি।` : '';
+      const datePhrase = dateOrDuration ? ` আগামী ${dateOrDuration} তারিখে` : '';
+      const pastDatePhrase = dateOrDuration ? ` গত ${dateOrDuration} তারিখে` : '';
+
+      if (details.competitionPurpose === 'recovery') {
+        return [
+          `যথাবিহিত সম্মানপূর্বক বিনীত নিবেদন এই যে, আমি ${details.studentName.trim()}, ${dept}-এর ${details.semester.trim()} সেমিস্টারের (ব্যাচ: ${details.batch.trim()}, সেকশন: ${details.section.trim()}) একজন নিয়মিত শিক্ষার্থী। আমার শিক্ষার্থী আইডি ${details.studentId.trim()}।`,
+          `সবিনয়ে জানাচ্ছি যে,${pastDatePhrase} "${compName}"${contextPhrase} প্রতিযোগিতায়${modeVenuePhrase} সক্রিয়ভাবে অংশগ্রহণ করার কারণে আমি নির্ধারিত শ্রেণি কার্যক্রমে উপস্থিত থাকতে পারিনি।${teamPastSentence}`,
+          `অতএব, ${addressTerm}, প্রতিযোগিতায় আমার অংশগ্রহণের বিষয়টি সদয় বিবেচনা করে উক্ত ${dateOrDuration ? 'তারিখগুলোর' : 'সময়ের'} অনুপস্থিত শ্রেণিসমূহের উপস্থিতি পুনরুদ্ধার মঞ্জুর করার জন্য বিনীত আবেদন জানাচ্ছি।`,
+        ].join('\n\n');
+      }
+
+      return [
+        `যথাবিহিত সম্মানপূর্বক বিনীত নিবেদন এই যে, আমি ${details.studentName.trim()}, ${dept}-এর ${details.semester.trim()} সেমিস্টারের (ব্যাচ: ${details.batch.trim()}, সেকশন: ${details.section.trim()}) একজন নিয়মিত শিক্ষার্থী। আমার শিক্ষার্থী আইডি ${details.studentId.trim()}।`,
+        `সবিনয়ে জানাচ্ছি যে, আমি${datePhrase} অনুষ্ঠিতব্য "${compName}"${contextPhrase} প্রতিযোগিতায়${modeVenuePhrase} অংশগ্রহণ করতে আগ্রহী।${teamSentence} এটি আমার বাস্তব জ্ঞান অর্জন, দক্ষতা বৃদ্ধি ও আমাদের বিভাগকে উপস্থাপনের একটি গুরুত্বপূর্ণ সুযোগ।`,
+        dateOrDuration
+          ? `অতএব, ${addressTerm}, আমাকে উক্ত প্রতিযোগিতায় অংশগ্রহণের অনুমতি প্রদান এবং ${dateOrDuration} তারিখে শ্রেণিতে অনুপস্থিতির বিষয়ে সদয় সহযোগিতা করার জন্য বিনীত আবেদন জানাচ্ছি।`
+          : `অতএব, ${addressTerm}, আমাকে উক্ত প্রতিযোগিতায় অংশগ্রহণের অনুমতি প্রদান এবং প্রতিযোগিতা চলাকালীন শ্রেণিতে অনুপস্থিতির বিষয়ে সদয় সহযোগিতা করার জন্য বিনীত আবেদন জানাচ্ছি।`,
+      ].join('\n\n');
+    },
+    ({ details, formattedDates, hasDates, addressTerm }) => {
+      const compName = details.competitionName.trim() || 'প্রতিযোগিতা';
+      const compType =
+        details.competitionType === 'Other'
+          ? details.competitionTypeOther.trim()
+          : details.competitionType.trim();
+      const organizer = details.competitionOrganizer.trim();
+      const venue = details.competitionVenue.trim();
+      const modeText =
+        details.competitionMode === 'in_person'
+          ? 'সশরীরে'
+          : details.competitionMode === 'online'
+            ? 'অনলাইনে'
+            : '';
+      const team = details.competitionTeamName.trim();
+      const dept = formatBanglaDeptLabel(details.department);
+      const dateOrDuration = hasDates
+        ? formattedDates
+        : details.competitionDateDuration.trim();
+
+      const infoBits: string[] = [];
+      if (compType) infoBits.push(`ধরন: ${compType}`);
+      if (organizer) infoBits.push(`আয়োজক: ${organizer}`);
+      if (modeText || venue) {
+        infoBits.push([modeText, venue].filter(Boolean).join(', '));
+      }
+      if (team) infoBits.push(`দল: ${team}`);
+      const infoClause = infoBits.length > 0 ? ` (${infoBits.join('; ')})` : '';
+      const dateSentence = dateOrDuration ? ` প্রতিযোগিতাটি ${dateOrDuration} তারিখে নির্ধারিত রয়েছে।` : '';
+
+      if (details.competitionPurpose === 'recovery') {
+        const missedSentence = dateOrDuration
+          ? `উক্ত কারণে ${dateOrDuration} তারিখের নির্ধারিত শ্রেণিগুলোতে আমি উপস্থিত হতে পারিনি।`
+          : 'উক্ত কারণে প্রতিযোগিতা চলাকালীন নির্ধারিত কয়েকটি শ্রেণিতে আমি উপস্থিত হতে পারিনি।';
+        return [
+          `সবিনয় নিবেদন এই যে, আমি ${details.studentName.trim()} (শিক্ষার্থী আইডি: ${details.studentId.trim()}), ${dept}-এর ${details.semester.trim()} সেমিস্টার, ব্যাচ ${details.batch.trim()}, সেকশন ${details.section.trim()}-এর একজন শিক্ষার্থী।`,
+          `আমি সম্প্রতি "${compName}"${infoClause}-এ অংশগ্রহণ করেছি। ${missedSentence} তবে অনুপস্থিত সময়ের সকল পাঠ্যবিষয় আমি সহপাঠীদের কাছ থেকে সংগ্রহ করে সম্পন্ন করেছি।`,
+          `এমতাবস্থায়, ${addressTerm}, আমার প্রতিযোগিতামূলক অংশগ্রহণ বিবেচনায় নিয়ে অনুপস্থিত শ্রেণিগুলোর উপস্থিতি পুনরুদ্ধারের আবেদন মঞ্জুর করলে চিরকৃতজ্ঞ থাকব।`,
+        ].join('\n\n');
+      }
+
+      return [
+        `সবিনয় নিবেদন এই যে, আমি ${details.studentName.trim()} (শিক্ষার্থী আইডি: ${details.studentId.trim()}), ${dept}-এর ${details.semester.trim()} সেমিস্টার, ব্যাচ ${details.batch.trim()}, সেকশন ${details.section.trim()}-এর একজন শিক্ষার্থী।`,
+        `আমি "${compName}"${infoClause}-এ অংশগ্রহণ করে আমাদের বিভাগ ও বিশ্ববিদ্যালয়ের প্রতিনিধিত্ব করতে চাই।${dateSentence} এই আয়োজন আমার মেধা ও ব্যবহারিক দক্ষতা বিকাশে বিশেষ সহায়ক হবে।`,
+        dateOrDuration
+          ? `সুতরাং, ${addressTerm}, আমাকে অংশগ্রহণের অনুমতি প্রদানসহ ${dateOrDuration} তারিখের শ্রেণি অনুপস্থিতি মার্জনা করার জন্য সবিনয় অনুরোধ জানাচ্ছি।`
+          : `সুতরাং, ${addressTerm}, আমাকে অংশগ্রহণের অনুমতি প্রদানসহ প্রতিযোগিতা চলাকালীন শ্রেণি অনুপস্থিতি মার্জনা করার জন্য সবিনয় অনুরোধ জানাচ্ছি।`,
+      ].join('\n\n');
+    },
+    ({ details, formattedDates, hasDates, addressTerm }) => {
+      const compName = details.competitionName.trim() || 'প্রতিযোগিতা';
+      const organizer = details.competitionOrganizer.trim();
+      const venue = details.competitionVenue.trim();
+      const team = details.competitionTeamName.trim();
+      const dept = formatBanglaDeptLabel(details.department);
+      const dateOrDuration = hasDates
+        ? formattedDates
+        : details.competitionDateDuration.trim();
+
+      const orgPart = organizer ? `${organizer} আয়োজিত ` : '';
+      const venuePart = venue ? ` (${venue})` : '';
+      const teamPart = team ? ` "${team}" দলের পক্ষ থেকে` : '';
+      const datePart = dateOrDuration ? ` ${dateOrDuration} তারিখে` : '';
+
+      if (details.competitionPurpose === 'recovery') {
+        return [
+          `বিনীত নিবেদন এই যে, আমি ${details.studentName.trim()}, শিক্ষার্থী আইডি ${details.studentId.trim()}, ${dept}-এর ${details.semester.trim()} সেমিস্টারের (ব্যাচ: ${details.batch.trim()}, সেকশন: ${details.section.trim()}) একজন নিয়মিত শিক্ষার্থী।`,
+          `${orgPart}"${compName}" প্রতিযোগিতায়${venuePart}${datePart}${teamPart} অংশগ্রহণ করার সময় আমার নিয়মিত পাঠদানের সময়সূচির সাথে প্রতিযোগিতার সময় মিলে যাওয়ায় আমি শ্রেণিকক্ষে উপস্থিত থাকতে পারিনি।`,
+          `সুতরাং, ${addressTerm}-এর নিকট আমার আকুল আবেদন, বিষয়টি সহানুভূতির সঙ্গে বিবেচনা করে উক্ত শ্রেণিগুলোর উপস্থিতি পুনরুদ্ধার করে বাধিত করবেন।`,
+        ].join('\n\n');
+      }
+
+      return [
+        `বিনীত নিবেদন এই যে, আমি ${details.studentName.trim()}, শিক্ষার্থী আইডি ${details.studentId.trim()}, ${dept}-এর ${details.semester.trim()} সেমিস্টারের (ব্যাচ: ${details.batch.trim()}, সেকশন: ${details.section.trim()}) একজন নিয়মিত শিক্ষার্থী।`,
+        `আমি ${orgPart}"${compName}" প্রতিযোগিতায়${venuePart}${datePart}${teamPart} অংশগ্রহণ করতে ইচ্ছুক। এই প্রতিযোগিতায় অংশগ্রহণ আমার শিক্ষাগত ও পেশাগত প্রস্তুতির জন্য অত্যন্ত গুরুত্বপূর্ণ।`,
+        dateOrDuration
+          ? `অতএব, ${addressTerm}-এর নিকট বিনীত অনুরোধ, আমাকে অংশগ্রহণের অনুমোদন দিয়ে ${dateOrDuration} তারিখের শ্রেণি অনুপস্থিতি সদয়ভাবে বিবেচনা করবেন।`
+          : `অতএব, ${addressTerm}-এর নিকট বিনীত অনুরোধ, আমাকে অংশগ্রহণের অনুমোদন দিয়ে উক্ত সময়ের শ্রেণি অনুপস্থিতি সদয়ভাবে বিবেচনা করবেন।`,
+      ].join('\n\n');
+    },
+  ],
 };
 
 export function getTemplateCount(category: CategoryId, language: Language): number {
@@ -445,6 +733,10 @@ export function mergeBanglaDetails(
   const baseId = toBanglaDigits(original.studentId.trim());
   const baseContact = toBanglaDigits(original.contactNumber.trim());
   const baseBatch = toBanglaBatch(original.batch.trim());
+  const rawType =
+    original.competitionType === 'Other'
+      ? original.competitionTypeOther.trim()
+      : original.competitionType.trim();
 
   if (!converted) {
     return {
@@ -454,6 +746,7 @@ export function mergeBanglaDetails(
       batch: baseBatch,
       semester: toBanglaBatch(original.semester.trim()),
       section: original.section.trim(),
+      competitionDateDuration: toBanglaDigits(original.competitionDateDuration.trim()),
     };
   }
 
@@ -473,6 +766,19 @@ export function mergeBanglaDetails(
     sickReason: sanitizeBanglaSegment(converted.sickReason || original.sickReason),
     courseName: sanitizeBanglaSegment(converted.courseName || original.courseName),
     below50Reason: sanitizeBanglaSegment(converted.below50Reason || original.below50Reason),
+    competitionName: sanitizeBanglaSegment(converted.competitionName || original.competitionName),
+    competitionType: sanitizeBanglaSegment(converted.competitionType || rawType),
+    competitionTypeOther: sanitizeBanglaSegment(converted.competitionType || rawType),
+    competitionOrganizer: sanitizeBanglaSegment(
+      converted.competitionOrganizer || original.competitionOrganizer
+    ),
+    competitionVenue: sanitizeBanglaSegment(converted.competitionVenue || original.competitionVenue),
+    competitionTeamName: sanitizeBanglaSegment(
+      converted.competitionTeamName || original.competitionTeamName
+    ),
+    competitionDateDuration: sanitizeBanglaSegment(
+      toBanglaDigits(converted.competitionDateDuration || original.competitionDateDuration)
+    ),
   };
 }
 
@@ -507,6 +813,15 @@ export function buildApplicationContent(params: {
           sickReason: sanitizeBanglaSegment(details.sickReason),
           courseName: sanitizeBanglaSegment(details.courseName),
           below50Reason: sanitizeBanglaSegment(details.below50Reason),
+          competitionName: sanitizeBanglaSegment(details.competitionName),
+          competitionType: sanitizeBanglaSegment(details.competitionType),
+          competitionTypeOther: sanitizeBanglaSegment(details.competitionTypeOther),
+          competitionOrganizer: sanitizeBanglaSegment(details.competitionOrganizer),
+          competitionVenue: sanitizeBanglaSegment(details.competitionVenue),
+          competitionTeamName: sanitizeBanglaSegment(details.competitionTeamName),
+          competitionDateDuration: sanitizeBanglaSegment(
+            toBanglaDigits(details.competitionDateDuration)
+          ),
         }
       : details;
 

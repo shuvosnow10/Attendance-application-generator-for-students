@@ -1,9 +1,16 @@
 import { useState, type FormEvent } from 'react';
 import { ArrowLeft, ArrowRight } from 'lucide-react';
-import { AddressTo, CategoryId, StudentDetails } from '../types';
+import {
+  AddressTo,
+  CategoryId,
+  CompetitionMode,
+  CompetitionPurpose,
+  StudentDetails,
+} from '../types';
 
 interface DetailsStepProps {
   category: CategoryId;
+  hasSelectedDates: boolean;
   details: StudentDetails;
   onChangeDetails: (updated: StudentDetails) => void;
   onBack: () => void;
@@ -15,11 +22,35 @@ type FieldKey = keyof StudentDetails;
 const ADDRESS_OPTIONS: Array<{ value: AddressTo; label: string }> = [
   { value: 'sir', label: 'Sir' },
   { value: 'maam', label: "Ma'am" },
-  { value: 'both', label: 'Sir/Ma\'am' },
+  { value: 'both', label: "Sir/Ma'am" },
+];
+
+const COMPETITION_PURPOSE_OPTIONS: Array<{
+  value: CompetitionPurpose;
+  label: string;
+}> = [
+  { value: 'permission', label: 'Permission to participate' },
+  { value: 'recovery', label: 'Attendance recovery for participation' },
+];
+
+const COMPETITION_TYPES = [
+  'Programming / Problem Solving Contest',
+  'Robotics Competition',
+  'Hackathon',
+  'Project / Poster Competition',
+  'Quiz / Debate / Cultural',
+  'Sports',
+  'Other',
+];
+
+const COMPETITION_MODES: Array<{ value: CompetitionMode; label: string }> = [
+  { value: 'in_person', label: 'In-person' },
+  { value: 'online', label: 'Online' },
 ];
 
 export function DetailsStep({
   category,
+  hasSelectedDates,
   details,
   onChangeDetails,
   onBack,
@@ -60,6 +91,22 @@ export function DetailsStep({
       );
     }
 
+    if (category === 'competition') {
+      requiredTextFields.push({
+        key: 'competitionName',
+        label: 'Competition / Contest Name',
+      });
+      if (!details.competitionPurpose) {
+        nextErrors.competitionPurpose = 'Please select an application purpose.';
+      }
+      if (
+        details.competitionType === 'Other' &&
+        !details.competitionTypeOther.trim()
+      ) {
+        nextErrors.competitionTypeOther = 'Please specify the competition type.';
+      }
+    }
+
     for (const field of requiredTextFields) {
       if (!String(details[field.key] ?? '').trim()) {
         nextErrors[field.key] = `Please enter your ${field.label.toLowerCase()}.`;
@@ -67,7 +114,7 @@ export function DetailsStep({
     }
 
     if (!details.addressTo) {
-      nextErrors.addressTo = 'Please choose Sir, Ma\'am, or Sir/Ma\'am.';
+      nextErrors.addressTo = "Please choose Sir, Ma'am, or Sir/Ma'am.";
     }
 
     setErrors(nextErrors);
@@ -128,7 +175,7 @@ export function DetailsStep({
     <form onSubmit={handleSubmit} noValidate className="space-y-6">
       <div className="space-y-1.5 text-center sm:text-left">
         <h2 className="text-xl font-semibold tracking-tight text-[#0F172A] dark:text-[#E2E8F0] sm:text-2xl">
-          Student & Recipient Details
+          Student &amp; Recipient Details
         </h2>
         <p className="text-sm text-[#64748B] dark:text-slate-400">
           Your details are saved locally on this device so you do not have to re-type them next time.
@@ -136,24 +183,24 @@ export function DetailsStep({
       </div>
 
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-        {renderField('studentName', 'Student Name', 'e.g. Ayesha Rahman')}
-        {renderField('studentId', 'Student ID', 'e.g. 221-15-5042')}
-        {renderField('semester', 'Semester', 'e.g. Fall 2026 / 6th')}
-        {renderField('batch', 'Batch', 'e.g. 61st')}
-        {renderField('section', 'Section', 'e.g. A')}
-        {renderField('department', 'Department', 'e.g. Computer Science & Engineering')}
+        {renderField('studentName', 'Student Name', 'e.g. Md. Ratul Hassan Shuvo')}
+        {renderField('studentId', 'Student ID', 'e.g. 252311**')}
+        {renderField('semester', 'Semester', 'e.g. 3rd')}
+        {renderField('batch', 'Batch', 'e.g. 37th')}
+        {renderField('section', 'Section', 'e.g. C')}
+        {renderField('department', 'Department', 'e.g. Computer Science and Engineering (CSE)')}
         {renderField('contactNumber', 'Contact Number', 'e.g. 017XXXXXXXX', {
           type: 'tel',
         })}
         {renderField(
           'universityName',
           'University Name',
-          'e.g. Dhaka International University'
+          'e.g. Varendra University'
         )}
         {renderField(
           'recipientTo',
           'To (Recipient)',
-          'e.g. Head of Department / Course Teacher',
+          'e.g. Batch Coordinator, Department Head, or any other',
           { fullWidth: true }
         )}
 
@@ -196,11 +243,11 @@ export function DetailsStep({
         {/* Category-specific fields */}
         {category === 'club_works' && (
           <>
-            {renderField('clubName', 'Club Name', 'e.g. Computer & Programming Club')}
+            {renderField('clubName', 'Club Name', 'e.g. Robotic Society of Varendra University')}
             {renderField(
               'eventName',
               'Event / Activity Name',
-              'e.g. Intra-University Tech Fest 2026'
+              'Enter event or activity name'
             )}
           </>
         )}
@@ -209,7 +256,7 @@ export function DetailsStep({
           renderField(
             'sickReason',
             'Reason / Illness',
-            'e.g. high fever and viral flu',
+            'Briefly state your reason or illness',
             { optional: true, fullWidth: true }
           )}
 
@@ -218,15 +265,156 @@ export function DetailsStep({
             {renderField(
               'courseName',
               'Course Name / Code',
-              'e.g. CSE-312 Data Structures',
+              'Enter course name or code',
               { optional: true }
             )}
             {renderField(
               'below50Reason',
               'Reason',
-              'e.g. family medical emergency',
+              'Briefly state your reason',
               { optional: true }
             )}
+          </>
+        )}
+
+        {category === 'competition' && (
+          <>
+            {/* Application Purpose (required flat pills) */}
+            <div className="sm:col-span-2">
+              <span className="mb-2 block text-xs font-medium text-[#0F172A] dark:text-slate-200 sm:text-sm">
+                Application Purpose{' '}
+                <span className="text-[#F43F5E]" aria-hidden="true">
+                  *
+                </span>
+              </span>
+              <div
+                className="flex flex-wrap gap-2.5"
+                role="radiogroup"
+                aria-label="Application Purpose"
+              >
+                {COMPETITION_PURPOSE_OPTIONS.map((opt) => {
+                  const active = details.competitionPurpose === opt.value;
+                  return (
+                    <button
+                      key={opt.value}
+                      type="button"
+                      role="radio"
+                      aria-checked={active}
+                      onClick={() => updateField('competitionPurpose', opt.value)}
+                      className={`min-h-[44px] rounded-full px-5 py-2 text-sm font-semibold transition-all duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4F46E5] ${
+                        active
+                          ? 'bg-[#4F46E5] text-white shadow-sm'
+                          : 'bg-slate-100/90 text-[#0F172A] hover:bg-indigo-50 hover:text-[#4F46E5] dark:bg-slate-800/80 dark:text-[#E2E8F0] dark:hover:bg-indigo-500/20'
+                      }`}
+                    >
+                      {opt.label}
+                    </button>
+                  );
+                })}
+              </div>
+              {errors.competitionPurpose && (
+                <p className="mt-1.5 text-xs font-medium text-[#F43F5E]">
+                  {errors.competitionPurpose}
+                </p>
+              )}
+            </div>
+
+            {renderField(
+              'competitionName',
+              'Competition / Contest Name',
+              'Enter competition or contest name'
+            )}
+
+            {/* Competition Type Dropdown */}
+            <div>
+              <label
+                htmlFor="field-competitionType"
+                className="mb-1.5 block text-xs font-medium text-[#0F172A] dark:text-slate-200 sm:text-sm"
+              >
+                Competition Type
+              </label>
+              <select
+                id="field-competitionType"
+                value={details.competitionType}
+                onChange={(e) => updateField('competitionType', e.target.value)}
+                className={inputBase}
+              >
+                {COMPETITION_TYPES.map((typeOption) => (
+                  <option key={typeOption} value={typeOption}>
+                    {typeOption}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            {details.competitionType === 'Other' &&
+              renderField(
+                'competitionTypeOther',
+                'Specify Competition Type',
+                'Enter competition type',
+                { fullWidth: true }
+              )}
+
+            {renderField(
+              'competitionOrganizer',
+              'Organizer / Host',
+              'Enter organizer or host name',
+              { optional: true }
+            )}
+
+            {renderField(
+              'competitionTeamName',
+              'Team Name',
+              'Enter team name',
+              { optional: true }
+            )}
+
+            {/* Venue or Mode */}
+            <div>
+              <span className="mb-1.5 block text-xs font-medium text-[#0F172A] dark:text-slate-200 sm:text-sm">
+                Participation Mode{' '}
+                <span className="font-normal text-[#64748B] dark:text-slate-400">
+                  (optional)
+                </span>
+              </span>
+              <div className="flex flex-wrap gap-2">
+                {COMPETITION_MODES.map((m) => {
+                  const active = details.competitionMode === m.value;
+                  return (
+                    <button
+                      key={m.value}
+                      type="button"
+                      aria-pressed={active}
+                      onClick={() =>
+                        updateField('competitionMode', active ? '' : m.value)
+                      }
+                      className={`min-h-[44px] rounded-full px-4 py-2 text-sm font-semibold transition-all duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4F46E5] ${
+                        active
+                          ? 'bg-[#4F46E5] text-white shadow-sm'
+                          : 'bg-slate-100/90 text-[#0F172A] hover:bg-indigo-50 hover:text-[#4F46E5] dark:bg-slate-800/80 dark:text-[#E2E8F0] dark:hover:bg-indigo-500/20'
+                      }`}
+                    >
+                      {m.label}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            {renderField(
+              'competitionVenue',
+              'Venue Name or Platform',
+              'Enter venue name or online platform',
+              { optional: true }
+            )}
+
+            {!hasSelectedDates &&
+              renderField(
+                'competitionDateDuration',
+                'Date / Duration',
+                'Enter date or duration',
+                { optional: true, fullWidth: true }
+              )}
           </>
         )}
       </div>
